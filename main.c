@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include <math.h>
+#include <limits.h>
+
 
 #define MAX_PRODUTOS 50
 
@@ -123,6 +125,94 @@ void cadastrarProduto() {
     printf("Produto cadastrado com sucesso!\n");
 }
 
+void entradaEstoque() {
+    int codigo, quantidade, posicao;
+
+    printf("\n===== ENTRADA EM ESTOQUE =====\n");
+
+    printf("Codigo do produto: ");
+    codigo = lerInteiro();
+
+    posicao = buscarProduto(codigo);
+
+    if (posicao == -1) {
+        printf("Produto nao encontrado!\n");
+        return;
+    }
+
+    printf("Produto: %s\n", produtos[posicao].nome);
+    printf("Estoque atual: %d\n", produtos[posicao].quantidade);
+
+    do {
+        printf("Quantidade recebida: ");
+        quantidade = lerInteiro();
+
+        if (feof(stdin)) return;
+
+        if (quantidade <= 0 ||
+            quantidade > INT_MAX - produtos[posicao].quantidade) {
+            printf("Quantidade invalida!\n");
+        }
+
+    } while (quantidade <= 0 ||
+             quantidade > INT_MAX - produtos[posicao].quantidade);
+
+    produtos[posicao].quantidade += quantidade;
+
+    printf("Estoque atualizado com sucesso!\n");
+    printf("Novo estoque: %d\n", produtos[posicao].quantidade);
+}
+
+void listarEstoque() {
+    printf("\n===== LISTAGEM DE ESTOQUE =====\n");
+
+    if (totalProdutos == 0) {
+        printf("Nenhum produto cadastrado!\n");
+        return;
+    }
+
+    for (int i = 0; i < totalProdutos; i++) {
+        printf("\nCodigo: %d\n", produtos[i].codigo);
+        printf("Nome: %s\n", produtos[i].nome);
+        printf("Preco: R$ %.2f\n", produtos[i].preco);
+        printf("Quantidade: %d\n", produtos[i].quantidade);
+
+        if (produtos[i].quantidade < 5) {
+            printf("ALERTA: Estoque baixo!\n");
+        }
+
+        printf("------------------------------\n");
+    }
+
+    printf("Total de produtos cadastrados: %d\n", totalProdutos);
+}
+
+void consultarProduto() {
+    int codigo, posicao;
+
+    printf("\n===== CONSULTA DE PRODUTO =====\n");
+
+    printf("Codigo do produto: ");
+    codigo = lerInteiro();
+
+    posicao = buscarProduto(codigo);
+
+    if (posicao == -1) {
+        printf("Produto nao encontrado!\n");
+        return;
+    }
+
+    printf("\nCodigo: %d\n", produtos[posicao].codigo);
+    printf("Nome: %s\n", produtos[posicao].nome);
+    printf("Preco: R$ %.2f\n", produtos[posicao].preco);
+    printf("Quantidade: %d\n", produtos[posicao].quantidade);
+
+    if (produtos[posicao].quantidade < 5) {
+        printf("ALERTA: Estoque baixo!\n");
+    }
+}
+
+
 
 void exibirMenu() {
     printf("\n===== PDV MERCADINHO =====\n");
@@ -158,13 +248,13 @@ int main() {
                 cadastrarProduto();
                 break;
             case 2:
-                printf("Entrada em estoque\n");
+                entradaEstoque();
                 break;
             case 3:
-                printf("Listagem de estoque\n");
+                listarEstoque();
                 break;
             case 4:
-                printf("Consulta de produto\n");
+                consultarProduto();
                 break;
             case 5:
                 printf("Realizar venda\n");
