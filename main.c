@@ -373,6 +373,46 @@ void realizarVenda() {
     printf("Venda realizada com sucesso!\n");
 }
 
+void relatorioDia() {
+    int maisVendido = -1;
+    long long totalUnidades = 0;
+
+    printf("\n===== RELATORIO DO DIA =====\n");
+
+    printf("Vendas realizadas: %d\n", totalVendas);
+    printf("Total arrecadado: R$ %.2f\n", totalArrecadado);
+
+    if (totalVendas == 0) {
+        printf("Nenhuma venda realizada!\n");
+        return;
+    }
+
+    for (int i = 0; i < totalProdutos; i++) {
+        totalUnidades += produtos[i].vendidos;
+
+        if (produtos[i].vendidos > 0) {
+            if (maisVendido == -1 ||
+                produtos[i].vendidos >
+                produtos[maisVendido].vendidos) {
+
+                maisVendido = i;
+            }
+        }
+    }
+
+    printf("Total de unidades vendidas: %lld\n", totalUnidades);
+
+    if (maisVendido != -1) {
+        printf("\nProduto mais vendido:\n");
+        printf("Codigo: %d\n", produtos[maisVendido].codigo);
+        printf("Nome: %s\n", produtos[maisVendido].nome);
+        printf("Unidades vendidas: %d\n",
+               produtos[maisVendido].vendidos);
+    }
+
+    printf("============================\n");
+}
+
 void exibirMenu() {
     printf("\n===== PDV MERCADINHO =====\n");
     printf("1 - Cadastrar produto\n");
@@ -419,7 +459,7 @@ int main() {
                 realizarVenda();
                 break;
             case 6:
-                printf("Relatorio do dia\n");
+                relatorioDia();
                 break;
             case 7:
                 printf("Encerrando sistema...\n");
