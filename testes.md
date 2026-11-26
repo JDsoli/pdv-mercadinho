@@ -36,3 +36,20 @@ Os testes devem ser executados em sequência, sem encerrar o programa, pois os d
 Nos testes de cadastro inválido, utilizar o fim da entrada para encerrar a execução em uma sessão separada ou corrigir os dados antes de continuar. Para os resultados da tabela, considerar apenas os três produtos iniciais.
 
 Após a conclusão da venda, o estoque esperado é de 28 unidades de arroz, 2 unidades de feijão e 10 unidades de leite.
+
+## Resultados dos testes
+
+- 01 — Cadastro: Aprovado
+- 02 — Código duplicado: Aprovado
+- 03 — Preço negativo: Aprovado
+- 04 — Entrada em estoque: Aprovado
+- 05 — Listagem: Aprovado
+- 06 — Consulta: Aprovado
+- 07 — Código inexistente: Aprovado
+- 08 — Estoque insuficiente: Aprovado
+- 09 — Venda com vários itens: Aprovado
+- 10 — Pagamento insuficiente: Aprovado
+- 11 — Pagamento correto: Aprovado
+- 12 — Relatório: Aprovado
+
+Testes aprovados: 12/12
