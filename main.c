@@ -1,7 +1,10 @@
 #include <stdio.h>
 #include <math.h>
 #include <limits.h>
-
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <ctype.h>
 
 #define MAX_PRODUTOS 50
 #define MAX_ITENS 20
@@ -11,7 +14,7 @@ typedef struct {
     char nome[31];
     double preco;
     int quantidade;
-    int vendidos;
+    long long vendidos;
 } Produto;
 
 typedef struct {
@@ -31,35 +34,78 @@ void limparEntrada() {
 }
 
 int lerInteiro() {
-    int valor;
+    char entrada[100];
+    char *fim;
+    long valor;
 
-    while (scanf("%d", &valor) != 1) {
-        if (feof(stdin)) {
-            return -1;
+    while (1) {
+        if (fgets(entrada, sizeof(entrada), stdin) == NULL) {
+            exit(0);
         }
 
-        limparEntrada();
+        if (strchr(entrada, '\n') == NULL && !feof(stdin)) {
+            limparEntrada();
+            printf("Entrada muito longa! Digite novamente: ");
+            continue;
+        }
+
+        errno = 0;
+        valor = strtol(entrada, &fim, 10);
+
+        if (fim != entrada) {
+            while (isspace((unsigned char)*fim)) {
+                fim++;
+            }
+
+            if (*fim == '\0' && errno == 0 &&
+                valor >= INT_MIN && valor <= INT_MAX) {
+                return (int)valor;
+            }
+        }
+
         printf("Valor invalido! Digite novamente: ");
     }
-
-    limparEntrada();
-    return valor;
 }
 
 double lerDecimal() {
+    char entrada[100];
+    char *fim;
     double valor;
 
-    while (scanf("%lf", &valor) != 1) {
-        if (feof(stdin)) {
-            return -1;
+    while (1) {
+        if (fgets(entrada, sizeof(entrada), stdin) == NULL) {
+            exit(0);
         }
 
-        limparEntrada();
+        if (strchr(entrada, '\n') == NULL && !feof(stdin)) {
+            limparEntrada();
+            printf("Entrada muito longa! Digite novamente: ");
+            continue;
+        }
+
+        for (int i = 0; entrada[i] != '\0'; i++) {
+            if (entrada[i] == ',') {
+                entrada[i] = '.';
+            }
+        }
+
+        errno = 0;
+        valor = strtod(entrada, &fim);
+
+        if (fim != entrada) {
+            while (isspace((unsigned char)*fim)) {
+                fim++;
+            }
+
+            if (*fim == '\0' && errno == 0 &&
+                isfinite(valor) &&
+                fabs(valor) <= 1000000000.0) {
+                return round(valor * 100.0) / 100.0;
+            }
+        }
+
         printf("Valor invalido! Digite novamente: ");
     }
-
-    limparEntrada();
-    return valor;
 }
 
 int buscarProduto(int codigo) {
@@ -95,13 +141,32 @@ void cadastrarProduto() {
         novo.codigo = lerInteiro();
     }
 
+    char nomeDigitado[100];
+
+    while (1) {
     printf("Nome: ");
-    if (scanf(" %30[^\n]", novo.nome) != 1) {
-        limparEntrada();
+
+    if (fgets(nomeDigitado, sizeof(nomeDigitado), stdin) == NULL) {
         return;
     }
-    limparEntrada();
 
+    if (strchr(nomeDigitado, '\n') == NULL && !feof(stdin)) {
+        limparEntrada();
+        printf("Nome muito longo!\n");
+        continue;
+    }
+
+    nomeDigitado[strcspn(nomeDigitado, "\n")] = '\0';
+
+    if (strlen(nomeDigitado) > 30 ||
+        strspn(nomeDigitado, " \t\r") == strlen(nomeDigitado)) {
+        printf("Nome invalido! Use de 1 a 30 caracteres.\n");
+        continue;
+    }
+
+    strcpy(novo.nome, nomeDigitado);
+    break;
+}
     do {
         printf("Preco: R$ ");
         novo.preco = lerDecimal();
@@ -172,6 +237,17 @@ void entradaEstoque() {
     printf("Novo estoque: %d\n", produtos[posicao].quantidade);
 }
 
+void exibirProduto(const Produto *produto) {
+    printf("\nCodigo: %d\n", produto->codigo);
+    printf("Nome: %s\n", produto->nome);
+    printf("Preco: R$ %.2f\n", produto->preco);
+    printf("Quantidade: %d\n", produto->quantidade);
+
+    if (produto->quantidade < 5) {
+        printf("ALERTA: Estoque baixo!\n");
+    }
+}
+
 void listarEstoque() {
     printf("\n===== LISTAGEM DE ESTOQUE =====\n");
 
@@ -181,15 +257,7 @@ void listarEstoque() {
     }
 
     for (int i = 0; i < totalProdutos; i++) {
-        printf("\nCodigo: %d\n", produtos[i].codigo);
-        printf("Nome: %s\n", produtos[i].nome);
-        printf("Preco: R$ %.2f\n", produtos[i].preco);
-        printf("Quantidade: %d\n", produtos[i].quantidade);
-
-        if (produtos[i].quantidade < 5) {
-            printf("ALERTA: Estoque baixo!\n");
-        }
-
+        exibirProduto(&produtos[i]);
         printf("------------------------------\n");
     }
 
@@ -211,14 +279,7 @@ void consultarProduto() {
         return;
     }
 
-    printf("\nCodigo: %d\n", produtos[posicao].codigo);
-    printf("Nome: %s\n", produtos[posicao].nome);
-    printf("Preco: R$ %.2f\n", produtos[posicao].preco);
-    printf("Quantidade: %d\n", produtos[posicao].quantidade);
-
-    if (produtos[posicao].quantidade < 5) {
-        printf("ALERTA: Estoque baixo!\n");
-    }
+    exibirProduto(&produtos[posicao]);
 }
 
 int buscarItemCarrinho(ItemVenda carrinho[],
@@ -362,8 +423,9 @@ void realizarVenda() {
     for (int i = 0; i < totalItens; i++) {
         posicao = carrinho[i].posicaoProduto;
 
-        produtos[posicao].quantidade -= carrinho[i].quantidade;
-        produtos[posicao].vendidos += carrinho[i].quantidade;
+        Produto *produto = &produtos[posicao];
+        produto->quantidade -= carrinho[i].quantidade;
+        produto->vendidos += carrinho[i].quantidade;
     }
 
     totalVendas++;
@@ -406,8 +468,7 @@ void relatorioDia() {
         printf("\nProduto mais vendido:\n");
         printf("Codigo: %d\n", produtos[maisVendido].codigo);
         printf("Nome: %s\n", produtos[maisVendido].nome);
-        printf("Unidades vendidas: %d\n",
-               produtos[maisVendido].vendidos);
+        printf("Unidades vendidas: %lld\n",produtos[maisVendido].vendidos);
     }
 
     printf("============================\n");
@@ -431,16 +492,7 @@ int main() {
     do {
         exibirMenu();
 
-        if (scanf("%d", &opcao) != 1) {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF);
-            if (c == EOF) {
-                return 0;
-            }
-            printf("Entrada invalida!\n");
-            opcao = 0;
-            continue;
-        }
+        opcao = lerInteiro();
 
         switch (opcao) {
             case 1:
