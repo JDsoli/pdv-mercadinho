@@ -1,4 +1,128 @@
 #include <stdio.h>
+#include <math.h>
+
+#define MAX_PRODUTOS 50
+
+typedef struct {
+    int codigo;
+    char nome[31];
+    double preco;
+    int quantidade;
+    int vendidos;
+} Produto;
+
+Produto produtos[MAX_PRODUTOS];
+int totalProdutos = 0;
+
+void limparEntrada() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+int lerInteiro() {
+    int valor;
+
+    while (scanf("%d", &valor) != 1) {
+        if (feof(stdin)) {
+            return -1;
+        }
+
+        limparEntrada();
+        printf("Valor invalido! Digite novamente: ");
+    }
+
+    limparEntrada();
+    return valor;
+}
+
+double lerDecimal() {
+    double valor;
+
+    while (scanf("%lf", &valor) != 1) {
+        if (feof(stdin)) {
+            return -1;
+        }
+
+        limparEntrada();
+        printf("Valor invalido! Digite novamente: ");
+    }
+
+    limparEntrada();
+    return valor;
+}
+
+int buscarProduto(int codigo) {
+    for (int i = 0; i < totalProdutos; i++) {
+        if (produtos[i].codigo == codigo) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+void cadastrarProduto() {
+    Produto novo;
+
+    if (totalProdutos >= MAX_PRODUTOS) {
+        printf("Limite de produtos atingido!\n");
+        return;
+    }
+
+    printf("\n===== CADASTRO DE PRODUTO =====\n");
+
+    printf("Codigo: ");
+    novo.codigo = lerInteiro();
+
+    while (novo.codigo <= 0 ||
+           buscarProduto(novo.codigo) != -1) {
+
+        if (feof(stdin)) return;
+
+        printf("Codigo invalido ou ja cadastrado!\n");
+        printf("Digite outro codigo: ");
+        novo.codigo = lerInteiro();
+    }
+
+    printf("Nome: ");
+    if (scanf(" %30[^\n]", novo.nome) != 1) {
+        limparEntrada();
+        return;
+    }
+    limparEntrada();
+
+    do {
+        printf("Preco: R$ ");
+        novo.preco = lerDecimal();
+
+        if (feof(stdin)) return;
+
+        if (!isfinite(novo.preco) || novo.preco < 0) {
+            printf("Preco invalido!\n");
+        }
+
+    } while (!isfinite(novo.preco) || novo.preco < 0);
+
+    do {
+        printf("Quantidade inicial: ");
+        novo.quantidade = lerInteiro();
+
+        if (feof(stdin)) return;
+
+        if (novo.quantidade < 0) {
+            printf("Quantidade invalida!\n");
+        }
+
+    } while (novo.quantidade < 0);
+
+    novo.vendidos = 0;
+
+    produtos[totalProdutos] = novo;
+    totalProdutos++;
+
+    printf("Produto cadastrado com sucesso!\n");
+}
+
 
 void exibirMenu() {
     printf("\n===== PDV MERCADINHO =====\n");
@@ -31,7 +155,7 @@ int main() {
 
         switch (opcao) {
             case 1:
-                printf("Cadastro de produto\n");
+                cadastrarProduto();
                 break;
             case 2:
                 printf("Entrada em estoque\n");
