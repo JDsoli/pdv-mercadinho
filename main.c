@@ -4,6 +4,7 @@
 
 
 #define MAX_PRODUTOS 50
+#define MAX_ITENS 20
 
 typedef struct {
     int codigo;
@@ -13,8 +14,16 @@ typedef struct {
     int vendidos;
 } Produto;
 
+typedef struct {
+    int posicaoProduto;
+    int quantidade;
+    double subtotal;
+} ItemVenda;
+
 Produto produtos[MAX_PRODUTOS];
 int totalProdutos = 0;
+int totalVendas = 0;
+double totalArrecadado = 0.0;
 
 void limparEntrada() {
     int c;
@@ -212,7 +221,157 @@ void consultarProduto() {
     }
 }
 
+int buscarItemCarrinho(ItemVenda carrinho[],
+                      int totalItens, int posicao) {
 
+    for (int i = 0; i < totalItens; i++) {
+        if (carrinho[i].posicaoProduto == posicao) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+void realizarVenda() {
+    ItemVenda carrinho[MAX_ITENS];
+
+    int totalItens = 0;
+    int codigo, quantidade, posicao;
+    int indice, quantidadeCarrinho;
+    double total = 0.0;
+    double pagamento, troco;
+
+    if (totalProdutos == 0) {
+        printf("Nenhum produto cadastrado!\n");
+        return;
+    }
+
+    printf("\n===== NOVA VENDA =====\n");
+
+    while (1) {
+        printf("\nCodigo do produto (0 para finalizar): ");
+        codigo = lerInteiro();
+
+        if (feof(stdin)) return;
+
+        if (codigo == 0) {
+            break;
+        }
+
+        posicao = buscarProduto(codigo);
+
+        if (posicao == -1) {
+            printf("Produto nao encontrado!\n");
+            continue;
+        }
+
+        indice = buscarItemCarrinho(carrinho,
+                                    totalItens, posicao);
+
+        if (indice == -1 && totalItens >= MAX_ITENS) {
+            printf("Carrinho cheio!\n");
+            continue;
+        }
+
+        quantidadeCarrinho = 0;
+
+        if (indice != -1) {
+            quantidadeCarrinho = carrinho[indice].quantidade;
+        }
+
+        printf("Produto: %s\n", produtos[posicao].nome);
+        printf("Preco: R$ %.2f\n", produtos[posicao].preco);
+        printf("Quantidade disponivel: %d\n",
+               produtos[posicao].quantidade - quantidadeCarrinho);
+
+        printf("Quantidade desejada: ");
+        quantidade = lerInteiro();
+
+        if (feof(stdin)) return;
+
+        if (quantidade <= 0) {
+            printf("Quantidade invalida!\n");
+            continue;
+        }
+
+        if (quantidade >
+            produtos[posicao].quantidade - quantidadeCarrinho) {
+
+            printf("Estoque insuficiente!\n");
+            continue;
+        }
+
+        if (indice == -1) {
+            indice = totalItens;
+
+            carrinho[indice].posicaoProduto = posicao;
+            carrinho[indice].quantidade = 0;
+
+            totalItens++;
+        }
+
+        carrinho[indice].quantidade += quantidade;
+
+        carrinho[indice].subtotal =
+            carrinho[indice].quantidade *
+            produtos[posicao].preco;
+
+        printf("Produto adicionado ao carrinho!\n");
+        printf("Subtotal: R$ %.2f\n",
+               carrinho[indice].subtotal);
+    }
+
+    if (totalItens == 0) {
+        printf("Venda cancelada. Carrinho vazio!\n");
+        return;
+    }
+
+    printf("\n===== RESUMO DA COMPRA =====\n");
+
+    for (int i = 0; i < totalItens; i++) {
+        posicao = carrinho[i].posicaoProduto;
+
+        printf("%s - %d un. - R$ %.2f\n",
+               produtos[posicao].nome,
+               carrinho[i].quantidade,
+               carrinho[i].subtotal);
+
+        total += carrinho[i].subtotal;
+    }
+
+    total = round(total * 100.0) / 100.0;
+
+    printf("------------------------------\n");
+    printf("Total da compra: R$ %.2f\n", total);
+
+    do {
+        printf("Valor pago: R$ ");
+        pagamento = lerDecimal();
+
+        if (feof(stdin)) return;
+
+        if (!isfinite(pagamento) || pagamento < total) {
+            printf("Valor pago invalido ou insuficiente!\n");
+        }
+
+    } while (!isfinite(pagamento) || pagamento < total);
+
+    troco = pagamento - total;
+
+    for (int i = 0; i < totalItens; i++) {
+        posicao = carrinho[i].posicaoProduto;
+
+        produtos[posicao].quantidade -= carrinho[i].quantidade;
+        produtos[posicao].vendidos += carrinho[i].quantidade;
+    }
+
+    totalVendas++;
+    totalArrecadado += total;
+
+    printf("\nTroco: R$ %.2f\n", troco);
+    printf("Venda realizada com sucesso!\n");
+}
 
 void exibirMenu() {
     printf("\n===== PDV MERCADINHO =====\n");
@@ -257,7 +416,7 @@ int main() {
                 consultarProduto();
                 break;
             case 5:
-                printf("Realizar venda\n");
+                realizarVenda();
                 break;
             case 6:
                 printf("Relatorio do dia\n");
